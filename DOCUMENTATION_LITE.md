@@ -1,6 +1,6 @@
 Vanilla Tweaks™ Lite documentation<br>
-As-of version: `1.19.0-beta`<br>
-Last updated: `November 19, 2026`<br>
+As-of version: `1.19.1-beta`<br>
+Last updated: `December 18, 2026`<br>
 
 ---
 ---
@@ -79,7 +79,7 @@ The `Allowed values` field uses set, interval, and descriptive notation:
 
 #### Server Addresses
 
-Server addresses use the `<address>:<port>` format. The `address` may be a DNS hostname or a numeric IP address, and `port` must be a value in the range `[0, 65535]`. IPv6 addresses must be enclosed in square brackets so their colons are not confused with the port separator.
+Server addresses use the `<address>:<port>` format. The `address` may be a DNS hostname or a numeric IP address, and `port` must be a value in the range `[0, 65535]`. IPv4 addresses must contain four decimal octets without leading zeros. IPv6 addresses must be enclosed in square brackets so their colons are not confused with the port separator.
 
 The `*` symbol may be used as a port wildcard, meaning "all ports for this address."
 
@@ -197,7 +197,7 @@ Example usage:
 ---
 
 #### `relog`
-Rejoins the current server. This is useful for quickly reconnecting without manually disconnecting and reselecting the server. This command only applies to external servers; if used while in a local world, the command is ignored.
+Rejoins the current external server without manually disconnecting and reselecting it. This command only applies to external servers; if used while in a local world, the command is ignored.
 
 Example usage:
 - `.relog`
@@ -357,8 +357,8 @@ Java Inventory, Input, and Movement System (JIIMS) overhauls the input, and inpu
 				- Controls the strength of walking bob and vertical movement tilt applied to first-person objects. Higher values produce stronger motion. A value of `0.0` disables both effects for first-person objects.
 			- `first_person_objects_rotation_response`
 				- Type: `float`
-				- Allowed values: [`0.0`, `1.0`]
-				- Controls how quickly first-person objects follow changes in pitch and yaw using elapsed frame time. Higher values shorten the lag. A value of `0.5` follows half the remaining difference over 0.05 seconds, matching the MCJE 1.7 response rate. A value of `0.0` freezes the followed rotation.
+				- Allowed values: [`0.05`, `1.0`]
+				- Controls how quickly first-person objects follow changes in pitch and yaw. A value of `0.5` closes half the gap in 50 ms, matching the MCJE 1.7 response rate. A value of `1.0` catches up on the next update.
 			- `first_person_objects_rotation_strength`
 				- Type: `float`
 				- Allowed values: (`-∞`, `+∞`)
@@ -465,25 +465,34 @@ Java Inventory, Input, and Movement System (JIIMS) overhauls the input, and inpu
 
 ---
 
-#### `cubecraft_servers`
-- Type: `array` of `string`
-- Allowed values: *any server address*
-- Specifies a list of server addresses that should be treated as CubeCraft for CubeCraft-specific features. This is useful if you connect through an alternate IP/hostname (e.g. a region address, proxy, or custom DNS) and still want CubeCraft-specific behavior to apply.
-
----
-
 #### `cubecraft_tweaks`
 - Type: `object`
-- Various options to improve the user experience on CubeCraft. This feature is only applied while connected to a server matching one of the addresses configured in `cubecraft_servers`.
+- Various options to improve the user experience on CubeCraft. This feature only applies while connected to a server matching one of the addresses in `cubecraft_tweaks.servers`.
 - Fields:
 	- `enabled`
 		- Type: `bool`
 		- Allowed values: {`true`, `false`}
 		- Toggles the parent object.
+	- `servers`
+		- Type: `array` of `string`
+		- Allowed values: *any server address*
+		- Specifies the server addresses to treat as CubeCraft. The list can include regional hostnames, proxy addresses, and IPv4 or IPv6 addresses used to connect directly.
 	- `disable_serverside_entity_culling`
 		- Type: `bool`
 		- Allowed values: {`true`, `false`}
 		- Disables CubeCraft's perspective-based server-side entity culling. CubeCraft uses both distance-based and perspective-based culling to avoid sending entities that the server believes should not currently be visible to the player. This option only affects the perspective-based system and does not disable distance-based culling. Perspective-based culling is used while the server believes the player is in first-person perspective, and hides entities that it determines are outside the player's field of view. Because this visibility decision is made server-side, latency or stale perspective/view information can cause entities to pop in/out, appear late, or remain invisible even when they should be visible on the client.
+	- `accept_server_movement_updates`
+		- Type: `bool`
+		- Allowed values: {`true`, `false`}
+		- Allows the server to update the local player's sprinting and sneaking flags as well as movement speed and its modifiers. This is a temporary workaround to reduce movement corrections until CubeCraft's anti-cheat can account for how JIIMS predicts movement.
+	- `disable_crossbow_charge_prediction`
+		- Type: `bool`
+		- Allowed values: {`true`, `false`}
+		- Waits for the server to confirm that a crossbow has finished charging before ending the charge locally. This is a temporary workaround to reduce movement corrections until CubeCraft's anti-cheat accounts for JIIMS restoring normal movement speed as soon as the charge completes.
+	- `suppress_failed_block_interactions`
+		- Type: `bool`
+		- Allowed values: {`true`, `false`}
+		- Suppresses failed item uses while holding a block and failed placement attempts against non-interactive vanilla blocks. This can prevent CubeCraft from rejecting valid placements after repeated interactions at the same position.
 ---
 
 #### `custom_chat`
@@ -972,7 +981,7 @@ Java Inventory, Input, and Movement System (JIIMS) overhauls the input, and inpu
 
 #### `inventory_hotkeys`
 - Type: `object`
-- Allows moving, swapping, and adding items within/between/from containers with a single key press. The inspiration for this feature comes from MCJE, in which hovering over a container slot and pressing one of the hotbar slot keys will swap the item stack in the hovered slot with the item stack in the respective hotbar slot. This implementation differs from MCJE in that item stacks of the same item type are added instead of swapped, where applicable. When enabled, it replaces the vanilla inventory behavior for hotbar slot keys while a container screen is open.
+- Allows moving, swapping, and adding items within and between containers by hovering over a slot and pressing a single key. Additionally, this feature also applies when hovering over enchantment options. The inspiration for this feature comes from MCJE, in which hovering over a container slot and pressing one of the hotbar slot keys will swap the item stack in the hovered slot with the item stack in the respective hotbar slot. This implementation differs from MCJE in that item stacks of the same item type are added instead of swapped, where applicable. When enabled, it replaces the vanilla inventory behavior for hotbar slot keys while a container screen is open.
 - Fields:
 	- `enabled`
 		- Type: `bool`
@@ -1425,13 +1434,6 @@ Java Inventory, Input, and Movement System (JIIMS) overhauls the input, and inpu
 
 ---
 
-#### `premium_skin_spoof`
-- Type: `bool`
-- Allowed values: {`true`, `false`}
-- Spoofs your skin to add the same 'premium' tag that marketplace/paid skins have. Some servers may use this tag to determine whether to trust a player's skin. Although, in practice, this likely does not have an affect on anything.
-
----
-
 #### `saturation_display`
 - Type: `object`
 - Displays the local player's saturation attribute value in the HUD. The display text has precision up to 2 decimal places.
@@ -1500,7 +1502,7 @@ Java Inventory, Input, and Movement System (JIIMS) overhauls the input, and inpu
 
 #### `skin_sideloader`
 - Type: `object`
-- Loads a custom player skin and optional cape from the `.\skin_assets\` folder upon joining a server, bypassing the vanilla skin menu. When enabled, this folder is created automatically if it does not already exist. This can help resolve issues where skins fail to load or sync through the vanilla skin system.
+- Overrides the skin texture, player model, and cape sent to the server on login. Custom assets are loaded from the `.\skin_assets\` folder in the mod directory. When enabled, this folder is created automatically if it does not already exist. Sideloading through the in-game skin selection interface is unsupported.
 - Fields:
 	- `enabled`
 		- Type: `bool`
@@ -1510,10 +1512,26 @@ Java Inventory, Input, and Movement System (JIIMS) overhauls the input, and inpu
 		- Type: `string`
 		- Allowed values: *any valid `.png` file name*
 		- Specifies the cape texture file name within the `.\skin_assets\` folder. The standard supported texture dimension is `64x32`. Higher-resolution `2:1` textures are also accepted, including `128x64`, `256x128`, `512x256`, `1024x512`, and `2048x1024`, although these extended dimensions may not be accepted by all servers. Example: `my_cape.png`.
+	- `custom_geometry`
+		- Type: `object`
+		- Uses a Bedrock geometry file with the sideloaded skin PNG when `load_skin` is enabled. If either asset cannot be loaded or the player model cannot be selected, the equipped skin is kept for that login. The cape loads independently.
+		- Fields:
+			- `enabled`
+				- Type: `bool`
+				- Allowed values: {`true`, `false`}
+				- Toggles the parent object.
+			- `file_name`
+				- Type: `string`
+				- Allowed values: *a path to a file containing Bedrock geometry JSON*
+				- Relative paths such as `player.geo.json` are resolved from `.\skin_assets\`. Supports modern `minecraft:geometry` arrays and legacy files with top-level `geometry.*` definitions. See Microsoft Learn's [modern geometry schema (v1.12.0)](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/visualreference/geometry.v1.12.0?view=minecraft-bedrock-stable) and [legacy geometry schema (v1.8.0)](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/visualreference/geometry.v1.8.0?view=minecraft-bedrock-stable).
+			- `identifier`
+				- Type: `string`
+				- Allowed values: *a `geometry.<name>` identifier declared exactly once in the file*
+				- When custom geometry is enabled, set this to the player model's exact identifier, such as `geometry.my_player`.
 	- `is_slim_arm`
 		- Type: `bool`
 		- Allowed values: {`true`, `false`}
-		- Determines whether the skin uses the slim (Alex) model with 3-pixel-wide arms (`true`) or the classic (Steve) model with 4-pixel-wide arms (`false`).
+		- Selects the built-in slim (Alex) model with 3-pixel-wide arms (`true`) or the classic (Steve) model with 4-pixel-wide arms (`false`). When `custom_geometry` is enabled, this setting is ignored and selected model instead defines the arm style.
 	- `load_cape`
 		- Type: `bool`
 		- Allowed values: {`true`, `false`}
@@ -1610,10 +1628,6 @@ Java Inventory, Input, and Movement System (JIIMS) overhauls the input, and inpu
 		- Type: `bool`
 		- Allowed values: {`true`, `false`}
 		- Disables the visual cooldown overlay rendered on relevant hotbar items, such as ender pearls or chorus fruit. This is a strictly visual change and does not remove the item cooldown itself.
-	- `slim_ui`
-		- Type: `bool`
-		- Allowed values: {`true`, `false`}
-		- Reduces HUD rendering to components relevant to normal gameplay. This suppresses the debug, dash, camera, horse jump/health, progress, and cursor-position components, and renders the air bubbles, armor, and status-effect components only while their content is applicable. This may slightly improve UI rendering performance, but suppressed components will not appear.
 	- `paper_doll`
 		- Type: `object`
 		- Configures the HUD paper doll.
